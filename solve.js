@@ -90,21 +90,34 @@ function myersTrace(A, B) {
     const v = new Int32Array(2 * d + 1);
     const prev = Vs[d - 1];
     const pm = d - 1;
-    for (let k = -d; k <= d; k += 2) {
+    // k = -d: insertion only, from diagonal -d+1 (index 0 in prev).
+    {
+      const k = -d;
+      const pv = prev[0];
+      if (pv >= 0 && pv - k - 1 < M) {
+        x = pv;
+        y = x - k;
+        while (x < N && y < M && A[x] === B[y]) {
+          x++;
+          y++;
+        }
+        v[k + d] = x;
+        if (x >= N && y >= M) {
+          Vs.push(v);
+          return { D: d, Vs };
+        }
+      } else {
+        v[k + d] = -1;
+      }
+    }
+    // Interior k: both diagonals exist at d-1, so no range checks.
+    for (let k = -d + 2; k <= d - 2; k += 2) {
       let xDel = -1;
       let xIns = -1;
-      // Deletion from diagonal k-1: valid when that diagonal exists at d-1
-      // and its furthest point leaves an old line to delete.
-      if (k - 1 >= -pm && k - 1 <= pm) {
-        const pv = prev[k - 1 + pm];
-        if (pv >= 0 && pv < N) xDel = pv + 1;
-      }
-      // Insertion from diagonal k+1: valid when that diagonal exists at d-1
-      // and its furthest point leaves a new line to insert.
-      if (k + 1 >= -pm && k + 1 <= pm) {
-        const pv = prev[k + 1 + pm];
-        if (pv >= 0 && pv - k - 1 < M) xIns = pv;
-      }
+      const pvDel = prev[k - 1 + pm];
+      if (pvDel >= 0 && pvDel < N) xDel = pvDel + 1;
+      const pvIns = prev[k + 1 + pm];
+      if (pvIns >= 0 && pvIns - k - 1 < M) xIns = pvIns;
       if (xDel < 0 && xIns < 0) {
         v[k + d] = -1;
         continue;
@@ -120,6 +133,26 @@ function myersTrace(A, B) {
       if (x >= N && y >= M) {
         Vs.push(v);
         return { D: d, Vs };
+      }
+    }
+    // k = d: deletion only, from diagonal d-1 (last index in prev).
+    {
+      const k = d;
+      const pv = prev[2 * pm];
+      if (pv >= 0 && pv < N) {
+        x = pv + 1;
+        y = x - k;
+        while (x < N && y < M && A[x] === B[y]) {
+          x++;
+          y++;
+        }
+        v[k + d] = x;
+        if (x >= N && y >= M) {
+          Vs.push(v);
+          return { D: d, Vs };
+        }
+      } else {
+        v[k + d] = -1;
       }
     }
     Vs.push(v);
